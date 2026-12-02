@@ -10,3 +10,11 @@ function n(x){return x.toLocaleLowerCase('tr').replace(/ç/g,'c').replace(/ğ/g,
 a.addEventListener('input',function(){var q=n(a.value.trim()),toplam=0;
 document.querySelectorAll('.blok,.ikili').forEach(function(bl){var k=0;bl.querySelectorAll('[data-q]').forEach(function(c){var ok=!q||n(c.dataset.q).indexOf(q)>-1;c.style.display=ok?'':'none';if(ok)k++});bl.style.display=k?'':'none';toplam+=k});
 var y=document.querySelector('.ust-alan');if(y)y.style.display=q?'none':'';var bo=document.getElementById('bos');if(bo)bo.hidden=toplam>0||!q;});})();
+(function(){var s=document.getElementById('vsec');function vg(){var i=s?s.value:0;try{if(s)localStorage.v=i}catch(e){}
+document.querySelectorAll('.vt').forEach(function(t){t.hidden=t.dataset.i!=i});var t=document.querySelector('.vt[data-i="'+i+'"]');if(!t)return;
+var d=t.querySelectorAll('div'),now=new Date(),dk=now.getHours()*60+now.getMinutes(),son=-1,k=document.getElementById('vkalan');d.forEach(function(x,j){x.classList.remove('simdi');var p=x.querySelector('b').textContent.split(':');if(+p[0]*60+ +p[1]<=dk)son=j});
+if(son>=0)d[son].classList.add('simdi');var n=son+1<d.length?d[son+1]:null;if(k){if(n){var p=n.querySelector('b').textContent.split(':'),f=+p[0]*60+ +p[1]-dk;k.textContent=n.querySelector('span').textContent+' vaktine '+Math.floor(f/60)+' sa '+(f%60)+' dk kaldı'}else k.textContent='Yatsı vakti girdi'}}
+if(s){try{if(localStorage.v)s.value=localStorage.v}catch(e){}s.onchange=vg;vg();setInterval(vg,60000)}
+document.querySelectorAll('[data-ara]').forEach(function(a){a.onclick=function(ev){ev.preventDefault();var i=document.getElementById('ara');i.value=a.dataset.ara;i.dispatchEvent(new Event('input'));window.scrollTo({top:0,behavior:'smooth'})}});
+var y=document.createElement('button');y.id='yukari';y.textContent='↑';y.setAttribute('aria-label','Yukarı');document.body.appendChild(y);y.onclick=function(){window.scrollTo({top:0,behavior:'smooth'})};
+window.addEventListener('scroll',function(){y.style.display=window.scrollY>800?'block':'none'},{passive:true});})();

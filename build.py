@@ -105,6 +105,34 @@ def altin(usd):
     try: return json.loads(getir("https://api.gold-api.com/price/XAU"))["price"]/31.1035*usd
     except Exception as ex: print("altin hatasi",ex); return None
 
+def yahoo(sem):
+    try:
+        m = json.loads(getir(f"https://query1.finance.yahoo.com/v8/finance/chart/{sem}", 20))["chart"]["result"][0]["meta"]
+        return m["regularMarketPrice"], m["chartPreviousClose"]
+    except Exception as ex: print("yahoo hatasi", sem, ex); return None
+
+def namaz():
+    out = []
+    bugun = datetime.now(TR).strftime("%d-%m-%Y")
+    for ad, la, lo in SEHIRLER:
+        try:
+            t = json.loads(getir(f"https://api.aladhan.com/v1/timings/{bugun}?latitude={la}&longitude={lo}&method=13", 20))["data"]["timings"]
+            out.append((ad, [t["Fajr"], t["Sunrise"], t["Dhuhr"], t["Asr"], t["Maghrib"], t["Isha"]]))
+        except Exception as ex: print("namaz hatasi", ad, ex)
+    return out
+
+STOP = set("ve ile için bir bu da de ki mi mu ne ama gibi daha çok en olan oldu son dakika yeni ilk sonra kadar yüzde milyon bin açıkladı dedi geldi verdi var yok tl 2026 2025 karar haber haberi göre olarak üzerine nasıl neden kim hangi ise iki üç dev büyük kupası süper başkanı başkan parti aralık kasım pazartesi salı çarşamba perşembe cuma cumartesi pazar bakan bakanı türkiye türk".split())
+def gundem_kelimeleri(lst, n=18):
+    say = {}
+    for h in lst:
+        gor = set()
+        for w in re.findall(r"[A-ZÇĞİÖŞÜ][\wçğıöşüÇĞİÖŞÜ']{2,}", h["baslik"]):
+            k = w.split("'")[0]
+            kl = k.lower()
+            if len(k) < 3 or kl in STOP or k in gor: continue
+            gor.add(k); say[k] = say.get(k, 0) + 1
+    return [k for k, v in sorted(say.items(), key=lambda x: -x[1]) if v >= 3][:n]
+
 def kurlar():
     k = {}
     try:
@@ -251,7 +279,15 @@ def main():
     if "USD" in kur:
         g = altin(kur["USD"])
         if g: piyasa.append(("GRAM ALTIN", f"{g:,.0f} ₺".replace(",", ".")))
+    def deg(a, b): 
+        p = (a - b) / b * 100 if b else 0
+        return f' <em class="{"up" if p>=0 else "dn"}">{"▲" if p>=0 else "▼"} %{abs(p):.2f}</em>'.replace(".", ",")
+    bx = yahoo("XU100.IS")
+    if bx: piyasa.append(("BIST 100", f"{bx[0]:,.0f}".replace(",", ".") + deg(*bx)))
+    bt = yahoo("BTC-USD")
+    if bt and "USD" in kur: piyasa.append(("BITCOIN", f"{bt[0]*kur['USD']:,.0f} ₺".replace(",", ".") + deg(*bt)))
     ust = {"hava": hava(), "piyasa": piyasa}
+    vakit = namaz()
 
     # arsiv: onceki yayinlardaki haberler + yenileri
     arsiv = arsiv_yukle()
@@ -289,6 +325,15 @@ def main():
     son = [h for h in tumu if h["kat"] != "manset"]
     sonlar = "".join(liste(h) for h in son[:12])
 
+    etiketler = gundem_kelimeleri([h for h in tumu if h["tarih"] > datetime.now(TR) - timedelta(days=1)])
+    vk = ""
+    if vakit:
+        sec = "".join(f'<option value="{i}">{a}</option>' for i, (a, _) in enumerate(vakit))
+        tablolar = "".join(f'<div class="vt" data-i="{i}"{"" if i==0 else " hidden"}>' + "".join(f'<div><span>{ad}</span><b>{t}</b></div>' for ad, t in zip(["İmsak","Güneş","Öğle","İkindi","Akşam","Yatsı"], v)) + '</div>' for i, (_, v) in enumerate(vakit))
+        vk = f'<div class="wid"><div class="bh"><h2 class="bt">Namaz Vakitleri</h2><select id="vsec">{sec}</select></div>{tablolar}<p class="kucuk" id="vkalan"></p></div>'
+    pk = "".join(f'<div><span>{a}</span><b>{v}</b></div>' for a, v in piyasa)
+    etk = "".join(f'<a href="#" data-ara="{e(k)}">#{e(k)}</a>' for k in etiketler)
+    widgetlar = f'<section class="w widler">{vk}<div class="wid"><div class="bh"><h2 class="bt">Piyasalar</h2></div><div class="pk">{pk}</div><p class="kucuk">TCMB, Yahoo Finance ve gold-api verileri; yatırım tavsiyesi değildir.</p></div><div class="wid"><div class="bh"><h2 class="bt">Gündemdekiler</h2></div><div class="etk">{etk}</div></div></section>'
     ozelblok = ""
     if ozel:
         ozelblok = f'<section id="ozel" class="blok w ozelb"><div class="bh"><h2 class="bt">Alper Özel</h2></div><div class="grid g4">{"".join(kart(h) for h in ozel[:8])}</div></section>'
@@ -298,7 +343,7 @@ def main():
     govde = f"""<div class="sd"><div class="w sdic"><span class="sdl">SON DAKİKA</span><div class="tick"><div class="tickic">{ticker}{ticker}</div></div></div></div>
 <section class="w ust-alan"><div class="slider">{slides}<div class="noktalar">{noktalar}</div></div><div class="yanlar">{yanlar}</div></section>
 <section class="w ikili"><div class="bh"><h2 class="bt">En Son Haberler</h2><a class="tum" href="arsiv/index.html">Tüm haberler ›</a></div><div class="sonlar">{sonlar}</div></section>
-{ozelblok}{bloklar}
+{widgetlar}{ozelblok}{bloklar}
 <section class="w blok"><div class="bh"><h2 class="bt">Haber Arşivi</h2></div><div class="gunler">{dun}</div></section><div id="bos" class="w" hidden>Aramanızla eşleşen haber yok.</div>"""
     ilk_resim = next((h["resim"] for h in manset if h.get("resim")), "")
     ld = '<script type="application/ld+json">' + json.dumps({"@context":"https://schema.org","@type":"NewsMediaOrganization","name":"Alper Haber","url":SITE_URL}, ensure_ascii=False) + '</script>'
