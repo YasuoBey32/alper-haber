@@ -189,7 +189,7 @@ def sayfa(baslik, govde, kok="", aciklama="Türkiye'den ve dünyadan son dakika 
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(baslik)}</title>
 <meta name="description" content="{e(aciklama[:300])}"><meta name="theme-color" content="#e30613"><link rel="canonical" href="{SITE_URL}{yol}">
 <meta property="og:type" content="website"><meta property="og:url" content="{SITE_URL}{yol}"><meta property="og:title" content="{e(baslik)}"><meta property="og:description" content="{e(aciklama[:300])}"><meta property="og:site_name" content="Alper Haber"><meta property="og:locale" content="tr_TR">{og}
-<meta name="twitter:card" content="summary_large_image"><link rel="icon" href="{FAV}">
+<meta name="twitter:card" content="summary_large_image"><link rel="icon" href="{FAV}"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.svg">
 <link rel="alternate" type="application/rss+xml" title="Alper Haber" href="rss.xml">
 <script>try{{if(localStorage.k==='d')document.documentElement.classList.add('dark')}}catch(e){{}}</script>
 <link rel="stylesheet" href="style.css?v={SURUM}">{ekbas}</head><body>
@@ -349,7 +349,8 @@ def main():
              f'<div class="paylas"><a target="_blank" rel="noopener" href="https://wa.me/?text={urllib.request.quote(h["baslik"]+" "+SITE_URL+h["yol"])}">WhatsApp</a><a target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text={urllib.request.quote(h["baslik"])}&url={urllib.request.quote(SITE_URL+h["yol"])}">X</a><a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u={urllib.request.quote(SITE_URL+h["yol"])}">Facebook</a></div></article>'
              f'<aside class="yanl sdyan"><div class="bh"><h2 class="bt">Son Dakika</h2></div>{"".join(liste(x) for x in son[:8])}</aside></div>'
              f'<section class="w blok"><div class="bh"><h2 class="bt">İlgili Haberler</h2></div><div class="grid g4">{"".join(kart(x) for x in ilgili)}</div></section>')
-        open(f"{OUT}/{h['yol']}", "w", encoding="utf-8").write(sayfa(h["baslik"] + " - Alper Haber", g, kok="../", aciklama=ozet, resim_url=h["resim"], ust=ust, yol=h["yol"]))
+        ldh = '<script type="application/ld+json">' + json.dumps({"@context":"https://schema.org","@type":"NewsArticle","headline":h["baslik"][:110],"datePublished":h["tarih"].isoformat(),"description":ozet[:300],"isBasedOn":h["link"],"author":{"@type":"Organization","name":h["kaynak"]},"publisher":{"@type":"Organization","name":"Alper Haber"},"mainEntityOfPage":SITE_URL+h["yol"],**({"image":[h["resim"]]} if h["resim"] else {})}, ensure_ascii=False) + '</script>'
+        open(f"{OUT}/{h['yol']}", "w", encoding="utf-8").write(sayfa(h["baslik"] + " - Alper Haber", g, kok="../", aciklama=ozet, resim_url=h["resim"], ust=ust, yol=h["yol"], ekbas=ldh))
 
     for h in ozel:
         paragraflar = "".join(f"<p>{e(p.strip())}</p>" for p in h["govde"].split("\n\n") if p.strip())
@@ -373,6 +374,18 @@ def main():
     open(f"{OUT}/.nojekyll", "w").write("")
     open(f"{OUT}/404.html", "w", encoding="utf-8").write(sayfa("Sayfa bulunamadı - Alper Haber", f'<div class="w makale" style="margin:20px auto"><h1>Sayfa bulunamadı</h1><p>Aradığınız haber kaldırılmış olabilir.</p><a class="devam" href="index.html">Ana sayfaya dön ›</a></div>', kok=SITE_URL, ust=ust))
     if os.path.exists("CNAME"): shutil.copy("CNAME", f"{OUT}/CNAME")
+    ikon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#e30613"/><text x="256" y="340" font-family="Arial Black,Arial" font-weight="900" font-size="230" fill="#fff" text-anchor="middle">AH</text></svg>'
+    open(f"{OUT}/icon.svg", "w").write(ikon)
+    open(f"{OUT}/manifest.json", "w", encoding="utf-8").write(json.dumps({"name":"Alper Haber","short_name":"Alper Haber","start_url":"./","display":"standalone","background_color":"#ffffff","theme_color":"#e30613","lang":"tr","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}, ensure_ascii=False))
+    # IndexNow: Bing/Yandex'e yeni URL'leri bildir
+    if os.path.exists("static/indexnow.txt"):
+        key = open("static/indexnow.txt").read().strip()
+        open(f"{OUT}/{key}.txt", "w").write(key)
+        os.makedirs("data", exist_ok=True)
+        bildirilen = set(open("data/indexnow.txt").read().split()) if os.path.exists("data/indexnow.txt") else set()
+        yeni = [u for u, _ in urls if u not in bildirilen][:9000]
+        open("data/indexnow_bekleyen.json", "w").write(json.dumps({"host": SITE_URL.split("/")[2], "key": key, "keyLocation": f"{SITE_URL}{key}.txt", "urlList": yeni}))
+        print("indexnow bekleyen:", len(yeni))
     print("tamam:", {k: len(v) for k, v in katlist.items()}, "toplam:", len(tumu), "gun:", len(gunler), "ozel:", len(ozel))
 
 if __name__ == "__main__":

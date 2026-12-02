@@ -30,6 +30,11 @@ jobs:
         with:
           path: data
           key: arsiv-${{ github.run_id }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: indexnow
+          path: data/indexnow_bekleyen.json
+          retention-days: 1
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
@@ -42,3 +47,17 @@ jobs:
     steps:
       - id: d
         uses: actions/deploy-pages@v4
+  indexnow:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: arsiv-${{ github.run_id }}
+      - run: python3 indexnow.py
+      - uses: actions/cache/save@v4
+        with:
+          path: data
+          key: arsiv-${{ github.run_id }}-ix
